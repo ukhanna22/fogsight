@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>FogSight GPU pipeline tests</title>
+    <style>
+      body { background: #111; color: #eee; font: 15px/1.4 system-ui, sans-serif; margin: 16px; }
+      .pass { color: #6f6; } .fail { color: #f66; font-weight: bold; }
+      canvas { width: 480px; margin: 4px; border: 1px solid #444; }
+      td { padding: 2px 10px; vertical-align: top; }
+    </style>
+  </head>
+  <body>
+    <h1>FogSight GPU pipeline tests</h1>
+    <p id="status">Running…</p>
+    <table id="results"></table>
+    <div id="images"></div>
+    <script type="module" src="./run.ts"></script>
+  </body>
+</html>

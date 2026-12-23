@@ -1,0 +1,147 @@
+/* FogSight: dark, calm, automotive. No decorative animation. */
+:root {
+  --bg: #000;
+  --fg: #f2f2f2;
+  --muted: #a8a8a8;
+  --panel: rgba(12, 14, 18, 0.92);
+  --btn: rgba(30, 34, 40, 0.86);
+  --btn-border: #4a515c;
+  --accent: #ffb000;
+  --danger: #d0021b;
+  --sl: max(12px, env(safe-area-inset-left));
+  --sr: max(12px, env(safe-area-inset-right));
+  --st: max(10px, env(safe-area-inset-top));
+  --sb: max(10px, env(safe-area-inset-bottom));
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font: 600 20px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+[hidden] { display: none !important; }
+
+#cam {
+  /* Kept in the DOM and technically visible so iOS keeps decoding frames. */
+  position: fixed; left: 0; top: 0; width: 2px; height: 2px;
+  opacity: 0.01; pointer-events: none;
+}
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #000; }
+
+/* Controls sit above the NO USABLE VISIBILITY panel (z 20), below opaque covers (z 30). */
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 25; }
+#hud > *, #hud button { pointer-events: auto; }
+
+button {
+  font: inherit; color: var(--fg); background: var(--btn);
+  border: 2px solid var(--btn-border); border-radius: 14px;
+  min-height: 64px; min-width: 64px; padding: 10px 18px; cursor: pointer;
+}
+button:active { background: #3a414c; }
+button.primary { background: #f2f2f2; color: #000; border-color: #f2f2f2; }
+button.secondary { background: transparent; }
+button.huge { min-height: 80px; font-size: 26px; width: 100%; margin-top: 16px; }
+
+.badge {
+  display: inline-block; padding: 8px 14px; border-radius: 12px;
+  background: rgba(0, 0, 0, 0.72); border: 2px solid #555; font-size: 22px; letter-spacing: 0.02em;
+}
+.badge.fog-light { border-color: #9ad; }
+.badge.fog-dense { border-color: var(--accent); color: var(--accent); }
+.badge.fog-severe { border-color: #ff5a4f; color: #ff6a5f; }
+.badge.test { background: var(--accent); color: #000; border-color: var(--accent); margin-left: 10px; }
+
+#top-left { position: absolute; left: var(--sl); top: var(--st); display: flex; align-items: flex-start; flex-wrap: wrap; }
+
+#split-labels {
+  position: absolute; top: var(--st); display: flex; justify-content: space-between;
+  pointer-events: none; font-size: 18px;
+}
+#split-labels span { background: rgba(0,0,0,0.7); padding: 4px 10px; border-radius: 8px; margin: 52px 8px 0; }
+
+#sight-warning {
+  position: absolute; left: 50%; top: var(--st); transform: translateX(-50%);
+  max-width: 62vw; text-align: center; padding: 12px 20px; border-radius: 14px;
+  background: var(--accent); color: #000; font-size: 26px; line-height: 1.2; border: 3px solid #000;
+}
+#sight-warning small { display: block; font-size: 17px; font-weight: 600; margin-top: 4px; }
+
+#rail {
+  position: absolute; left: var(--sl); top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.rail-btn { width: 132px; font-size: 19px; padding: 8px; }
+
+.big-toggle {
+  position: absolute; right: var(--sr); bottom: var(--sb);
+  min-width: 220px; min-height: 96px; border-radius: 20px;
+  background: rgba(0, 0, 0, 0.78); border: 3px solid #d8d8d8;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 28px; letter-spacing: 0.04em;
+}
+.big-toggle small { font-size: 15px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+.big-toggle.original { border-color: var(--accent); }
+
+#debug {
+  position: absolute; right: var(--sr); top: var(--st); margin: 0;
+  background: rgba(0,0,0,0.75); color: #cfe; font: 500 14px/1.35 ui-monospace, Menlo, Consolas, monospace;
+  padding: 8px 10px; border-radius: 10px; max-width: 46vw; white-space: pre-wrap; pointer-events: none;
+}
+#banners { position: absolute; left: 50%; bottom: var(--sb); transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; max-width: 50vw; }
+.banner { background: var(--panel); border: 2px solid var(--btn-border); border-radius: 14px; padding: 8px 8px 8px 16px; display: flex; gap: 12px; align-items: center; font-size: 18px; }
+
+.cover {
+  position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: var(--st) var(--sr) var(--sb) var(--sl); gap: 12px; z-index: 20;
+}
+.cover strong { font-size: 44px; letter-spacing: 0.03em; }
+.cover span { font-size: 26px; }
+.cover.opaque { background: #000; z-index: 30; }
+#novis { background: #3a0006; border: 8px solid #ff3b30; color: #fff; }
+#novis.over-original { background: rgba(58, 0, 6, 0.55); }
+#stalled { border: 8px solid #ff3b30; }
+#stalled .huge { width: auto; padding: 0 40px; }
+
+.sheet {
+  position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.94);
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: var(--st) var(--sr) var(--sb) var(--sl);
+}
+.sheet-body { max-width: 760px; margin: 0 auto; padding: 8px 4px 40px; }
+.sheet-body.center { text-align: center; }
+.sheet h1 { font-size: 32px; margin: 12px 0; }
+.sheet h2 { font-size: 22px; margin: 22px 0 8px; color: #ddd; }
+.sheet p, .sheet li { font-weight: 500; }
+.sheet .lead { font-size: 24px; }
+.sheet ul, .sheet ol { padding-left: 1.3em; }
+.sheet li { margin: 6px 0; }
+.sheet .secondary { width: 100%; margin-top: 10px; }
+.muted { color: var(--muted); font-weight: 500; font-size: 17px; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.seg button { flex: 1 1 auto; }
+.seg button.on { background: #f2f2f2; color: #000; border-color: #f2f2f2; }
+.stack { display: flex; flex-direction: column; gap: 8px; }
+.stack button { text-align: left; }
+.stack button.on { border-color: #f2f2f2; background: #2b3038; }
+input[type="range"] { width: 100%; height: 64px; accent-color: #f2f2f2; }
+label { display: block; font-weight: 600; margin: 8px 0; }
+#error-body p { font-weight: 500; }
+
+/* While moving: only the view, the warnings and the big toggle. */
+body.moving .parked-only, body.moving #split-labels { display: none !important; }
+
+/* Night dim: darker UI chrome (the view itself is dimmed in the shader). */
+body.dim { --fg: #9a9a9a; --muted: #6c6c6c; --btn: rgba(10,10,12,0.9); --btn-border: #2c2f35; }
+body.dim .big-toggle { border-color: #5a5a5a; }
+body.dim .badge { border-color: #333; color: #9a9a9a; }
+body.dim button.primary { background: #8a8a8a; border-color: #8a8a8a; }

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="FogSight: a real-time contrast aid for foggy roads. It does not see through fog." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="FogSight" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+    <title>FogSight</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <!-- Camera frames are decoded here. iOS needs the element in the DOM. -->
+    <video id="cam" muted playsinline autoplay disablepictureinpicture></video>
+    <canvas id="view" aria-label="Camera view"></canvas>
+
+    <div id="hud">
+      <div id="top-left">
+        <div id="fog-badge" class="badge" role="status" aria-live="polite">FOG: —</div>
+        <div id="test-banner" class="badge test" hidden>TEST MODE · not the live camera</div>
+      </div>
+      <div id="split-labels" hidden><span>ORIGINAL</span><span>ENHANCED</span></div>
+      <div id="sight-warning" class="warn" role="alert" hidden></div>
+
+      <div id="rail" class="parked-only">
+        <button id="btn-mode" class="rail-btn" type="button">AUTO</button>
+        <button id="btn-zoom" class="rail-btn" type="button">1x</button>
+        <button id="btn-split" class="rail-btn" type="button">SPLIT</button>
+        <button id="btn-settings" class="rail-btn" type="button" aria-label="Settings">SETTINGS</button>
+        <button id="btn-exit-test" class="rail-btn" type="button" hidden>EXIT TEST</button>
+      </div>
+
+      <button id="toggle" class="big-toggle" type="button" aria-label="Switch between original and enhanced view">
+        <span id="toggle-label">ENHANCED</span><small>tap for original</small>
+      </button>
+
+      <pre id="debug" class="parked-only" hidden></pre>
+      <div id="banners" class="parked-only">
+        <div id="update-banner" class="banner" hidden>
+          <span>Update ready.</span><button id="btn-update" type="button">Reload now</button>
+        </div>
+        <div id="wake-banner" class="banner" hidden>
+          <span id="wake-text"></span><button id="btn-wake-dismiss" type="button">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="novis" class="cover" role="alert" hidden>
+      <strong>NO USABLE VISIBILITY</strong>
+      <span>slow down, pull over somewhere safe off the road</span>
+    </div>
+
+    <div id="stalled" class="cover opaque" role="alert" hidden>
+      <strong id="stalled-title">CAMERA STALLED</strong>
+      <span id="stalled-sub">Restarting the camera…</span>
+      <button id="btn-restart" class="primary huge" type="button" hidden>Tap to restart camera</button>
+    </div>
+
+    <div id="glreset" class="cover opaque" role="alert" hidden>
+      <strong>GRAPHICS RESET</strong><span>Recovering…</span>
+    </div>
+
+    <div id="rotate" class="cover opaque" hidden>
+      <strong>Rotate your phone</strong><span>FogSight works in landscape only.</span>
+    </div>
+
+    <section id="notice" class="sheet" hidden>
+      <div class="sheet-body">
+        <h1>Before you drive</h1>
+        <p class="lead">FogSight is a <b>contrast aid</b>. It does <b>not</b> see through fog, and it can miss hazards.</p>
+        <ul>
+          <li>Keep your eyes on the road. Glance at the screen only as you would at a mirror.</li>
+          <li>Set up and change settings <b>only while parked</b>.</li>
+          <li>Mount the phone so it never blocks your view of the road.</li>
+          <li>Obey local laws on phone use and mounting while driving.</li>
+          <li>If the screen says NO USABLE VISIBILITY, slow down and pull over somewhere safe off the road.</li>
+          <li>No accounts, ads, analytics, uploads or recording. Everything stays on this phone.</li>
+        </ul>
+        <button id="btn-accept" class="primary huge" type="button">I understand</button>
+      </div>
+    </section>
+
+    <section id="start" class="sheet" hidden>
+      <div class="sheet-body center">
+        <h1>FogSight</h1>
+        <p>Mount the phone in landscape, rear camera facing the road. Do this while parked.</p>
+        <button id="btn-start" class="primary huge" type="button">Start camera</button>
+        <button id="btn-gps-start" class="secondary" type="button">Turn on speed warnings (GPS)</button>
+        <button id="btn-install-start" class="secondary" type="button">How to add to Home Screen</button>
+        <button id="btn-test-start" class="secondary" type="button">Test with a photo or video (parked)</button>
+      </div>
+    </section>
+
+    <section id="error" class="sheet" hidden>
+      <div class="sheet-body">
+        <h1 id="error-title">Camera problem</h1>
+        <div id="error-body"></div>
+        <button id="btn-error-retry" class="primary huge" type="button">Try again</button>
+        <button id="btn-error-close" class="secondary" type="button">Close</button>
+      </div>
+    </section>
+
+    <section id="parked-confirm" class="sheet" hidden>
+      <div class="sheet-body center">
+        <h1>Are you parked?</h1>
+        <p>Speed is unknown (GPS is off or has no fix). Only change settings while parked.</p>
+        <button id="btn-parked-yes" class="primary huge" type="button">I am parked</button>
+        <button id="btn-parked-no" class="secondary" type="button">Cancel</button>
+      </div>
+    </section>
+
+    <section id="install" class="sheet" hidden>
+      <div class="sheet-body">
+        <h1>Add to Home Screen</h1>
+        <h2>iPhone (Safari)</h2>
+        <ol>
+          <li>Open this page in <b>Safari</b>.</li>
+          <li>Tap the <b>Share</b> button (square with an arrow).</li>
+          <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+          <li>Open FogSight from its new Home Screen icon and allow the camera.</li>
+        </ol>
+        <h2>Android (Chrome)</h2>
+        <ol>
+          <li>Tap the <b>⋮</b> menu at the top right.</li>
+          <li>Tap <b>Install app</b> or <b>Add to Home screen</b>, then confirm.</li>
+        </ol>
+        <button id="btn-install-native" class="primary" type="button" hidden>Install now</button>
+        <p class="muted">After installing, FogSight opens without signal.</p>
+        <button class="primary huge close-sheet" type="button">Close</button>
+      </div>
+    </section>
+
+    <section id="settings" class="sheet" hidden>
+      <div class="sheet-body">
+        <h1>Settings <small class="muted">(parked only)</small></h1>
+
+        <h2>Mode</h2>
+        <div class="seg" id="seg-mode">
+          <button type="button" data-v="auto">Auto</button>
+          <button type="button" data-v="day">Day fog</button>
+          <button type="button" data-v="night">Night fog</button>
+          <button type="button" data-v="mono">High-contrast mono</button>
+        </div>
+        <p class="muted">Auto adjusts to the fog and does almost nothing in clear weather.</p>
+
+        <h2>Strength <span id="strength-val"></span></h2>
+        <input id="strength" type="range" min="0" max="100" step="5" />
+
+        <h2>Contrast limit</h2>
+        <div class="seg" id="seg-limit">
+          <button type="button" data-v="low">Low</button>
+          <button type="button" data-v="medium">Medium</button>
+          <button type="button" data-v="high">High</button>
+        </div>
+
+        <h2>Zoom on the road ahead</h2>
+        <div class="seg" id="seg-zoom">
+          <button type="button" data-v="1">1x</button>
+          <button type="button" data-v="1.5">1.5x</button>
+          <button type="button" data-v="2">2x</button>
+        </div>
+
+        <h2>How far can you see by eye?</h2>
+        <p class="muted">Judge it while parked. FogSight warns when your estimated stopping distance is longer. This is guidance, not a measurement, and it never tells you a safe speed.</p>
+        <div class="seg" id="seg-sight">
+          <button type="button" data-v="off">Off</button>
+          <button type="button" data-v="25">25 m</button>
+          <button type="button" data-v="50">50 m</button>
+          <button type="button" data-v="100">100 m</button>
+          <button type="button" data-v="200">200 m</button>
+        </div>
+
+        <h2>Warnings</h2>
+        <div class="seg" id="seg-gps">
+          <button type="button" data-v="on">Speed (GPS) on</button>
+          <button type="button" data-v="off">Speed off</button>
+        </div>
+        <p class="muted" id="gps-status"></p>
+        <div class="seg" id="seg-sound">
+          <button type="button" data-v="on">Sound on</button>
+          <button type="button" data-v="off">Sound off</button>
+        </div>
+
+        <h2>Display</h2>
+        <div class="seg" id="seg-dim">
+          <button type="button" data-v="off">Normal</button>
+          <button type="button" data-v="on">Night dim</button>
+        </div>
+        <div class="seg" id="seg-split">
+          <button type="button" data-v="off">Full view</button>
+          <button type="button" data-v="on">Split before / after</button>
+        </div>
+
+        <h2>Camera lens</h2>
+        <p class="muted">Use the main 1x camera. Ultra-wide and auto-switching lenses distort the road.</p>
+        <div id="lens-list" class="stack"></div>
+
+        <div id="cam-controls">
+          <h2>Camera controls</h2>
+          <div id="ctl-torch" class="seg" hidden>
+            <button type="button" data-v="off">Torch off</button>
+            <button type="button" data-v="on">Torch on (test only)</button>
+          </div>
+          <label id="ctl-hwzoom" hidden>Camera zoom <input type="range" id="hwzoom" /></label>
+          <div id="ctl-focus" class="seg" hidden>
+            <button type="button" data-v="auto">Auto focus</button>
+            <button type="button" data-v="far">Lock focus far</button>
+          </div>
+          <label id="ctl-exposure" hidden>Exposure <input type="range" id="exposure" /></label>
+          <p class="muted" id="ctl-none">This camera offers no extra controls in this browser.</p>
+        </div>
+
+        <h2>Test and help</h2>
+        <div class="stack">
+          <button id="btn-test-file" class="secondary" type="button">Test with a photo or video</button>
+          <button id="btn-install" class="secondary" type="button">How to add to Home Screen</button>
+          <button id="btn-notice" class="secondary" type="button">Read the safety notice</button>
+          <button id="btn-debug" class="secondary" type="button">Show debug panel</button>
+        </div>
+        <p class="muted">FogSight improves contrast only. Everything it shows comes from the live camera frame. Nothing is recorded or uploaded.</p>
+        <button class="primary huge close-sheet" type="button">Close</button>
+      </div>
+    </section>
+
+    <input id="file" type="file" accept="image/*,video/*" hidden />
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
